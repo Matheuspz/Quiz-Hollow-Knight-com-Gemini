@@ -1,0 +1,290 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org" lang="pt">
+    <head>
+        <meta charset="UTF-8" />
+        <title>Resultados do Questionário — Hollow Knight</title>
+        <style>
+            :root {
+                --bg: #0b0b0b;
+                --panel: #111214;
+                --muted: #bdb6a7;
+                --accent: #f4d38a;
+                --correct: #9ef08b;
+                --incorrect: #ff7b7b;
+                --card-border: rgba(255, 255, 255, 0.04);
+                --card-bg: linear-gradient(
+                    180deg,
+                    rgba(255, 255, 255, 0.02),
+                    rgba(255, 255, 255, 0.01)
+                );
+                --radius: 10px;
+            }
+            body {
+                margin: 0;
+                font-family:
+                    Inter,
+                    system-ui,
+                    -apple-system,
+                    "Segoe UI",
+                    Roboto,
+                    "Helvetica Neue",
+                    Arial;
+                background: var(--bg);
+                color: #ececec;
+                -webkit-font-smoothing: antialiased;
+                -moz-osx-font-smoothing: grayscale;
+            }
+            .container {
+                max-width: 900px;
+                margin: 32px auto;
+                padding: 24px;
+            }
+            .panel {
+                background: var(--panel);
+                padding: 20px;
+                border-radius: var(--radius);
+                border: 1px solid var(--card-border);
+                box-shadow: 0 8px 30px rgba(0, 0, 0, 0.6);
+            }
+            header {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                gap: 12px;
+                margin-bottom: 16px;
+            }
+            h1 {
+                margin: 0;
+                font-size: 20px;
+                color: var(--accent);
+            }
+            .meta {
+                color: var(--muted);
+                font-size: 14px;
+            }
+            .score {
+                font-size: 28px;
+                font-weight: 700;
+                color: #111;
+                background: var(--accent);
+                padding: 8px 14px;
+                border-radius: 18px;
+                display: inline-block;
+            }
+            .question-card {
+                margin-top: 14px;
+                padding: 14px;
+                border-radius: 8px;
+                background: var(--card-bg);
+                border: 1px solid var(--card-border);
+            }
+            .q-title {
+                font-weight: 600;
+                margin-bottom: 8px;
+                font-size: 15px;
+                color: #ffffff;
+            }
+            .alternatives {
+                display: flex;
+                flex-direction: column;
+                gap: 8px;
+            }
+            .alt {
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                padding: 8px 10px;
+                border-radius: 8px;
+                background: transparent;
+                color: var(--muted);
+                border: 1px solid transparent;
+            }
+            .alt.correct {
+                background: rgba(158, 240, 139, 0.06);
+                border-color: rgba(158, 240, 139, 0.18);
+                color: var(--correct);
+                font-weight: 600;
+            }
+            .alt.selected.incorrect {
+                background: rgba(255, 123, 123, 0.06);
+                border-color: rgba(255, 123, 123, 0.18);
+                color: var(--incorrect);
+                font-weight: 700;
+            }
+            .result-footer {
+                margin-top: 12px;
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                gap: 12px;
+            }
+            .small {
+                color: var(--muted);
+                font-size: 13px;
+            }
+            .actions {
+                margin-top: 18px;
+                display: flex;
+                gap: 10px;
+            }
+            .btn {
+                padding: 10px 14px;
+                border-radius: 8px;
+                border: 1px solid transparent;
+                cursor: pointer;
+                font-weight: 600;
+            }
+            .btn.primary {
+                background: var(--accent);
+                color: #111;
+            }
+            .btn.ghost {
+                background: transparent;
+                color: var(--muted);
+                border: 1px solid rgba(255, 255, 255, 0.04);
+            }
+            .no-answers {
+                padding: 12px;
+                border-radius: 8px;
+                background: rgba(255, 255, 255, 0.02);
+                color: var(--muted);
+                margin-top: 12px;
+            }
+            @media (max-width: 640px) {
+                .container {
+                    padding: 12px;
+                }
+                .panel {
+                    padding: 12px;
+                }
+            }
+        </style>
+    </head>
+    <body>
+        <div class="container">
+            <div class="panel">
+                <header>
+                    <div>
+                        <h1>Resultados do Questionário — Hollow Knight</h1>
+                        <div class="meta">
+                            Revise suas respostas abaixo. As respostas corretas
+                            estão em destaque em verde.
+                        </div>
+                    </div>
+                    <div style="text-align: right">
+                        <div class="meta">Pontuação</div>
+                        <div
+                            class="score"
+                            th:text="${(pontuacao != null ? pontuacao : score) + ' / ' + (totalPerguntas != null ? totalPerguntas : total)}"
+                        >
+                            0 / 5
+                        </div>
+                    </div>
+                </header>
+
+                <div th:if="${results == null and resultados == null}">
+                    <div class="no-answers">
+                        Nenhum resultado disponível. Se você enviou o
+                        questionário e não consegue ver os resultados, por favor
+                        regenere o questionário e tente novamente.
+                    </div>
+                    <div class="actions" style="margin-top: 12px">
+                        <form
+                            th:action="@{/quiz}"
+                            method="get"
+                            style="display: inline"
+                        >
+                            <button type="submit" class="btn primary">
+                                Gerar Questionário
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <div th:if="${results != null or resultados != null}">
+                    <div
+                        th:each="r, stat : ${results != null ? results : resultados}"
+                    >
+                        <div class="question-card">
+                            <div
+                                class="q-title"
+                                th:text="${stat.index + 1} + '. ' + ${r.prompt}"
+                            >
+                                1. Texto da pergunta
+                            </div>
+
+                            <div
+                                class="alternatives"
+                                th:each="alt, aidx : ${r.alternatives}"
+                            >
+                                <div
+                                    th:classappend="${(aidx.index == r.correctIndex) ? ' correct' : ''} + ((r.selectedIndex != null) and (aidx.index == r.selectedIndex) and (!r.correct) ? ' selected incorrect' : '')"
+                                    class="alt"
+                                >
+                                    <span
+                                        th:text="${aidx.index == r.correctIndex} ? '✓' : ' '"
+                                    >
+                                    </span>
+                                    <span th:text="${alt}"
+                                        >Texto da alternativa</span
+                                    >
+                                </div>
+                            </div>
+
+                            <div class="result-footer">
+                                <div
+                                    class="small"
+                                    th:if="${r.selectedIndex != null and r.correct}"
+                                >
+                                    Você respondeu corretamente.
+                                </div>
+                                <div
+                                    class="small"
+                                    th:if="${r.selectedIndex != null and !r.correct}"
+                                >
+                                    Você respondeu:
+                                    <strong th:text="${r.selectedAnswerText}"
+                                        >Sua Resposta</strong
+                                    >
+                                </div>
+                                <div
+                                    class="small"
+                                    th:if="${r.selectedIndex == null}"
+                                >
+                                    Você não respondeu esta pergunta.
+                                </div>
+
+                                <div class="small" style="margin-left: auto">
+                                    Resposta correta:
+                                    <strong th:text="${r.correctAnswerText}"
+                                        >Resposta Correta</strong
+                                    >
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="actions">
+                        <form
+                            th:action="@{/quiz}"
+                            method="get"
+                            style="display: inline"
+                        >
+                            <button type="submit" class="btn ghost">
+                                Tentar novamente (novo questionário)
+                            </button>
+                        </form>
+
+                        <a
+                            th:href="@{/leaderboard}"
+                            href="/leaderboard"
+                            class="btn primary"
+                        >
+                            Ver Placar
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </body>
+</html>

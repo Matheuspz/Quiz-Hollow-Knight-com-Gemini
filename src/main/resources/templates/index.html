@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="pt">
+    <head>
+        <meta charset="UTF-8" />
+        <title>IA Generativa</title>
+        <style>
+            table {
+                width: 100%;
+                border-collapse: collapse;
+                margin-bottom: 24px;
+                font-family: Arial, sans-serif;
+            }
+
+            th,
+            td {
+                border: 1px solid #ddd;
+                padding: 10px;
+                text-align: left;
+            }
+
+            th {
+                background-color: #f4f4f4;
+                font-weight: bold;
+            }
+
+            tr:nth-child(even) td {
+                background-color: #fafafa;
+            }
+
+            table + table {
+                margin-top: 32px;
+            }
+
+            .tempo-header {
+                background-color: #e9ecef !important;
+                font-size: 1.1em;
+                text-transform: uppercase;
+            }
+        </style>
+    </head>
+    <body>
+        <a href="/quiz">Questionário</a>
+        <a href="quizResult.html">Resultados</a>
+
+        <h1>Olá IA Generativa</h1>
+        <form method="get" action="/">
+            <label for="verbo">Digite o verbo que deseja conjulgar</label
+            ><br /><br />
+            <input
+                type="text"
+                id="verbo"
+                name="verbo"
+                placeholder="Correr"
+            /><br /><br />
+            <input type="submit" value="Enviar" />
+        </form>
+        <br />
+        <br />
+
+        <table th:each="e : ${lista}">
+            <tr class="tempo-header">
+                <th>Tempo Verbal</th>
+                <th th:text="${e.nome}"></th>
+            </tr>
+            <tr th:each="v : ${e.valores}">
+                <td th:text="${v}" colspan="2"></td>
+            </tr>
+        </table>
+    </body>
+</html>

@@ -1,0 +1,241 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org" lang="pt">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width,initial-scale=1" />
+        <title>Questionário</title>
+        <style>
+            :root {
+                --bg: #0b0b0b;
+                --panel: #0f1723;
+                --muted: #bdb6a7;
+                --accent: #f4d38a;
+            }
+            body {
+                font-family: Arial, Helvetica, sans-serif;
+                background: var(--bg);
+                color: #ececec;
+                margin: 0;
+                padding: 24px;
+            }
+            .container {
+                max-width: 900px;
+                margin: 0 auto;
+                background: var(--panel);
+                padding: 20px;
+                border-radius: 10px;
+                border: 1px solid rgba(255, 255, 255, 0.03);
+                box-shadow: 0 8px 30px rgba(0, 0, 0, 0.6);
+            }
+            h1 {
+                color: var(--accent);
+                margin: 0 0 8px 0;
+                font-size: 24px;
+            }
+            .subtitle {
+                color: var(--muted);
+                margin-bottom: 12px;
+            }
+            .question {
+                background: rgba(255, 255, 255, 0.01);
+                border: 1px solid rgba(255, 255, 255, 0.02);
+                padding: 12px;
+                border-radius: 8px;
+                margin-bottom: 12px;
+            }
+            .question-title {
+                font-weight: 600;
+                color: #fff;
+                margin-bottom: 8px;
+            }
+            .alternatives {
+                display: flex;
+                flex-direction: column;
+                gap: 8px;
+            }
+            label.alt {
+                display: flex;
+                gap: 10px;
+                align-items: center;
+                padding: 8px;
+                border-radius: 6px;
+                color: var(--muted);
+            }
+            input[type="radio"] {
+                accent-color: var(--accent);
+            }
+            .actions {
+                margin-top: 14px;
+                display: flex;
+                gap: 12px;
+                align-items: center;
+            }
+            button.primary {
+                background: var(--accent);
+                color: #0b1220;
+                padding: 10px 14px;
+                border: none;
+                border-radius: 8px;
+                font-weight: 700;
+                cursor: pointer;
+            }
+            a.button {
+                color: var(--muted);
+                text-decoration: none;
+                padding: 8px 12px;
+                border-radius: 8px;
+                border: 1px solid rgba(255, 255, 255, 0.03);
+            }
+            .note {
+                color: var(--muted);
+                font-size: 13px;
+                margin-top: 10px;
+            }
+        </style>
+    </head>
+    <body>
+        <div class="container">
+            <h1>Questionário — Hollow Knight</h1>
+            <div class="subtitle">
+                5 perguntas de múltipla escolha (4 alternativas cada)
+            </div>
+
+            <!-- Sem questionário gerado -->
+            <div th:if="${questions == null or #lists.isEmpty(questions)}">
+                <p>Nenhum questionário disponível no momento.</p>
+                <form action="/quiz" th:action="@{/quiz}" method="get">
+                    <button type="submit" class="primary">
+                        Gerar Questionário
+                    </button>
+                </form>
+            </div>
+
+            <!-- Formulário do questionário (quando houver perguntas) -->
+            <div th:if="${questions != null and !#lists.isEmpty(questions)}">
+                <form
+                    action="/quiz/submit"
+                    th:action="@{/quiz/submit}"
+                    method="post"
+                >
+                    <!-- Perguntas serializadas em campo oculto para o servidor validar sem sessão -->
+                    <input
+                        type="hidden"
+                        name="questoesJson"
+                        th:value="${(questoesJson != null ? questoesJson : questionsJson)}"
+                    />
+
+                    <!-- CSRF token support if provided by Spring Security -->
+                    <div th:if="${_csrf != null}">
+                        <input
+                            type="hidden"
+                            th:name="${_csrf.parameterName}"
+                            th:value="${_csrf.token}"
+                        />
+                    </div>
+
+                    <div th:each="q,stat : ${questions}">
+                        <div class="question">
+                            <div>
+                                <strong
+                                    th:text="${stat.index + 1} + '. ' + ${q.prompt}"
+                                    >Texto da pergunta</strong
+                                >
+                            </div>
+                            <div class="alternatives">
+                                <div th:each="alt,idx : ${q.alternatives}">
+                                    <label>
+                                        <input
+                                            type="radio"
+                                            th:name="${'resposta-' + stat.index}"
+                                            th:value="${idx.index}"
+                                        />
+                                        <span th:text="${alt}"
+                                            >Alternativa</span
+                                        >
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div
+                        style="
+                            margin-top: 12px;
+                            display: flex;
+                            gap: 12px;
+                            align-items: center;
+                        "
+                    >
+                        <label
+                            for="nomeJogador"
+                            style="color: var(--muted); margin-right: 8px"
+                            >Nome:</label
+                        >
+                        <input
+                            type="text"
+                            id="nomeJogador"
+                            name="nomeJogador"
+                            placeholder="Seu nome"
+                            style="
+                                padding: 8px 10px;
+                                border-radius: 6px;
+                                border: 1px solid rgba(255, 255, 255, 0.04);
+                                background: transparent;
+                                color: #fff;
+                            "
+                        />
+                    </div>
+
+                    <div class="actions">
+                        <button type="submit" class="primary">
+                            Enviar Respostas
+                        </button>
+                        <!-- Regenerar aciona GET /quiz (absoluto) -->
+                        <a class="button" href="/quiz" th:href="@{/quiz}"
+                            >Regenerar Questionário</a
+                        >
+                    </div>
+
+                </form>
+            </div>
+
+            <!-- Resultados (quando o controlador fornece resultados) -->
+            <div th:if="${results != null}" style="margin-top: 14px">
+                <div>
+                    <strong
+                        th:text="'Pontuação: ' + ${score} + ' / ' + ${total}"
+                        >Pontuação</strong
+                    >
+                </div>
+                <div
+                    th:each="r, idx : ${results}"
+                    style="
+                        margin-top: 10px;
+                        border-top: 1px solid #f0f0f0;
+                        padding-top: 10px;
+                    "
+                >
+                    <div th:text="${idx.index + 1} + '. ' + ${r.prompt}">
+                        Pergunta
+                    </div>
+                    <div>
+                        Resposta correta:
+                        <span th:text="${r.correctAnswerText}">Correta</span>
+                    </div>
+                    <div th:if="${r.selectedIndex != null}">
+                        Sua resposta:
+                        <span th:text="${r.selectedAnswerText}">Sua</span>
+                    </div>
+                    <div th:if="${r.selectedIndex == null}" style="color: #777">
+                        Nenhuma resposta fornecida
+                    </div>
+                </div>
+                <div class="actions" style="margin-top: 12px">
+                    <a class="button" href="/quiz" th:href="@{/quiz}"
+                        >Jogar novamente (novo questionário)</a
+                    >
+                </div>
+            </div>
+        </div>
+    </body>
+</html>
